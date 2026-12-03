@@ -1787,3 +1787,6 @@ body {
   .goal-head { flex-wrap: wrap; gap: 6px; }
   .favorite-film { max-width: none; }
 }
+.main-content {
+  padding-bottom: 70px;
+}
