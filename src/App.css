@@ -1787,6 +1787,24 @@ body {
   .goal-head { flex-wrap: wrap; gap: 6px; }
   .favorite-film { max-width: none; }
 }
-.main-content {
-  padding-bottom: 70px;
+
+/* Telefonda gezinme çubuğu ÜSTTE: Netlify'ın sağ alta eklediği
+   "Powered by Netlify" kutusu (ücretsiz planda kapatılamıyor) düğmeleri kapatmasın */
+@media (max-width: 768px) {
+  .sidebar {
+    top: 0;
+    bottom: auto;
+    height: auto;
+    min-height: 60px;
+    border-top: none;
+    border-bottom: 1px solid var(--surface-2);
+    padding: env(safe-area-inset-top) 4px 0;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  .main-content {
+    padding-top: 74px;
+    padding-bottom: 96px; /* en alttaki içerik Netlify kutusunun altında kalmasın */
+  }
+  .home-profile-top { margin-top: -2px; }
+  .toast { bottom: 90px; }
 }
