@@ -1808,3 +1808,8 @@ body {
   .home-profile-top { margin-top: -2px; }
   .toast { bottom: 90px; }
 }
+
+/* Telefonda üst çubuk ile mor karşılama alanı arasındaki siyah boşluğu kapat */
+@media (max-width: 768px) {
+  .home-profile-top { margin-top: -14px; }
+}
