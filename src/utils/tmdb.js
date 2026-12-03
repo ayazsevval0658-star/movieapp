@@ -7,30 +7,67 @@ export const API_URL = 'https://api.themoviedb.org/3'
 export const tmdb = (path, params = {}) =>
   axios.get(`${API_URL}${path}`, { params: { api_key: API_KEY, ...params } }).then(r => r.data)
 
-// Ruh hâli düğmeleri: her biri TMDB tür id'leri ("|" = veya)
+// Tüm önerilerde dışlanan TMDB anahtar kelimeleri: erotik film, BDSM
+const EXCLUDED_KEYWORDS = '190370|365656|158713'
+
+// Ruh hâli düğmeleri. "|" = veya. Türler + TMDB anahtar kelimeleri + en düşük puan
+// (TMDB tür id'leri: 18 Dram, 35 Komedi, 27 Korku, 53 Gerilim, 28 Aksiyon, 12 Macera,
+//  16 Animasyon, 10751 Aile, 80 Suç, 878 Bilim Kurgu, 10752 Savaş)
 export const MOODS = [
-  { id: 'laugh', label: '😂 Gülmek istiyorum', genres: '35' },
-  { id: 'cry', label: '😭 Ağlamak istiyorum', genres: '18|10749' },
-  { id: 'tense', label: '😰 Gerilmek istiyorum', genres: '53|27' },
-  { id: 'action', label: '💥 Heyecan istiyorum', genres: '28|12' },
-  { id: 'think', label: '🧠 Düşündürsün', genres: '878|9648' },
-  { id: 'family', label: '🧸 Hafif bir şey', genres: '16|10751' },
+  {
+    id: 'laugh', label: '😂 Gülmek istiyorum',
+    params: { with_genres: '35', without_genres: '27|53|18|10752', 'vote_average.gte': 6.5 },
+  },
+  {
+    id: 'cry', label: '😭 Ağlamak istiyorum',
+    // tearjerker, tragedy, grief, terminal illness, loss of loved one
+    params: {
+      with_genres: '18', with_keywords: '156924|346048|10614|9872|6564|697',
+      without_genres: '27|53|28|35|80|878', 'vote_average.gte': 7,
+    },
+  },
+  {
+    id: 'tense', label: '😰 Gerilmek istiyorum',
+    params: { with_genres: '53|27', without_genres: '35|10751|16', 'vote_average.gte': 6.5 },
+  },
+  {
+    id: 'action', label: '💥 Heyecan istiyorum',
+    params: { with_genres: '28|12', without_genres: '27|10751', 'vote_average.gte': 6.5 },
+  },
+  {
+    id: 'think', label: '🧠 Düşündürsün',
+    // philosophy, existentialism, twist ending, nonlinear timeline, time loop, psychological
+    params: {
+      with_keywords: '490|181324|326438|157171|10854|272553',
+      without_genres: '27|10751|16|35', 'vote_average.gte': 7.2,
+    },
+  },
+  {
+    id: 'family', label: '🧸 Hafif bir şey',
+    params: { with_genres: '16|10751', without_genres: '27|53|80|10752', 'vote_average.gte': 6.5 },
+  },
 ]
 
 // Listede olmayan rastgele bir popüler film getirir (discover filtreleriyle)
 export const randomUnlistedMovie = async (excludeIds, extraParams = {}, maxPage = 30) => {
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const page = Math.floor(Math.random() * maxPage) + 1
-    const data = await tmdb('/discover/movie', {
-      language: 'tr-TR',
-      sort_by: 'popularity.desc',
-      'vote_count.gte': 300,
-      page,
-      ...extraParams,
-    })
+  const base = {
+    language: 'tr-TR',
+    sort_by: 'popularity.desc',
+    'vote_count.gte': 300,
+    without_keywords: EXCLUDED_KEYWORDS,
+    ...extraParams,
+  }
+  // Önce toplam sayfa sayısını öğren: az sonuçlu filtrelerde boş sayfaya düşmeyelim
+  const first = await tmdb('/discover/movie', { ...base, page: 1 })
+  const pages = Math.max(1, Math.min(maxPage, first.total_pages || 1))
+  const tried = new Set()
+  for (let attempt = 0; attempt < Math.min(5, pages); attempt++) {
+    let page = Math.floor(Math.random() * pages) + 1
+    while (tried.has(page) && tried.size < pages) page = (page % pages) + 1
+    tried.add(page)
+    const data = page === 1 ? first : await tmdb('/discover/movie', { ...base, page })
     const candidates = data.results.filter(m => !excludeIds.has(m.id))
     if (candidates.length > 0) return candidates[Math.floor(Math.random() * candidates.length)]
-    if (page > data.total_pages) maxPage = Math.max(1, data.total_pages)
   }
   return null
 }

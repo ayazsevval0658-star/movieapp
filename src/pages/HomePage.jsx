@@ -2,8 +2,9 @@ import { useState } from 'react'
 import MovieDetailPage from './MovieDetailPage'
 import { listPoster } from '../utils/images'
 import { MOODS, randomUnlistedMovie, tasteBasedMovie } from '../utils/tmdb'
+import { setMovieStatus } from '../utils/myList'
 
-function HomePage() {
+function HomePage({ profile }) {
   const [myList, setMyList] = useState(() => JSON.parse(localStorage.getItem('myList') || '[]'))
   const [randomMovie, setRandomMovie] = useState(null)
   const [showRandom, setShowRandom] = useState(false)
@@ -13,6 +14,7 @@ function HomePage() {
   const [suggestReason, setSuggestReason] = useState('')
   const [suggestError, setSuggestError] = useState('')
   const [selectedMovieId, setSelectedMovieId] = useState(null)
+  const [toast, setToast] = useState('')
 
   const loadList = () => {
     const saved = JSON.parse(localStorage.getItem('myList') || '[]')
@@ -44,13 +46,25 @@ function HomePage() {
     return [...ids]
   }
 
+  // Öneri kartından / şeritten hızlı işaretleme
+  const markMovie = (movie, status, { nextSuggestion = false } = {}) => {
+    const updated = setMovieStatus(movie, status)
+    setMyList(updated)
+    setToast(status === 'izlendi'
+      ? `✅ "${movie.title}" izlediklerine eklendi`
+      : `📌 "${movie.title}" izleneceklere eklendi`)
+    setTimeout(() => setToast(''), 3000)
+    if (nextSuggestion) suggest(suggestMode, updated)
+  }
+
   // Öneri getirir: listemde (izlenmiş ya da eklenmiş) olmayan bir film
-  const suggest = async (mode) => {
+  const suggest = async (mode, listOverride) => {
+    const currentList = listOverride || myList
     setSuggestMode(mode)
     setRandomLoading(true)
     setShowRandom(true)
     setSuggestError('')
-    const exclude = new Set(myList.map(m => m.id))
+    const exclude = new Set(currentList.map(m => m.id))
     if (randomMovie) exclude.add(randomMovie.id)
     try {
       let movie = null
@@ -59,7 +73,7 @@ function HomePage() {
         let liked = getLikedIds()
         let basis = 'beğendiğin'
         if (liked.length === 0) {
-          liked = myList.filter(m => m.status === 'izlendi').map(m => m.id)
+          liked = currentList.filter(m => m.status === 'izlendi').map(m => m.id)
           basis = 'izlediğin'
         }
         if (liked.length === 0) {
@@ -70,14 +84,14 @@ function HomePage() {
         const result = await tasteBasedMovie(liked, exclude)
         if (result) {
           movie = result.movie
-          const source = myList.find(m => m.id === result.basedOnId)
+          const source = currentList.find(m => m.id === result.basedOnId)
           reason = source ? `Çünkü ${basis} "${source.title}" filmine benziyor` : `${basis[0].toUpperCase() + basis.slice(1)} filmlere benziyor`
         }
       } else if (mode === 'random') {
         movie = await randomUnlistedMovie(exclude, {}, 50)
       } else {
         const mood = MOODS.find(m => m.id === mode)
-        movie = await randomUnlistedMovie(exclude, { with_genres: mood.genres }, 20)
+        movie = await randomUnlistedMovie(exclude, mood.params, 20)
         reason = mood.label
       }
       setRandomMovie(movie)
@@ -107,8 +121,8 @@ function HomePage() {
 
       {/* ÜST: Profil Odaklı */}
       <div className="home-profile-top">
-        <div className="home-avatar">🎬</div>
-        <h2 className="home-username">Merhaba, Sevval 👋</h2>
+        <div className="home-avatar">{profile?.avatar || '🎬'}</div>
+        <h2 className="home-username">Merhaba, {profile?.name} 👋</h2>
         <p className="home-subtitle">{myList.length} film listemde</p>
         <div className="home-stat-row">
           <div className="home-stat-item">
@@ -158,17 +172,28 @@ function HomePage() {
           </div>
         )}
         {showRandom && !randomLoading && randomMovie && (
-          <div className="random-result">
-            <img src={listPoster(randomMovie, 'w92')} alt={randomMovie.title} />
-            <div onClick={() => setSelectedMovieId(randomMovie.id)} style={{ cursor: 'pointer' }} title="Detayları gör">
-              <strong>{randomMovie.title}</strong>
-              <p style={{ color: 'var(--accent-2)', fontSize: '13px', margin: '4px 0 0' }}>
-                ⭐ {randomMovie.vote_average?.toFixed(1)} · {randomMovie.release_date?.split('-')[0]} · Detay için tıkla
-              </p>
-              {suggestReason && <p className="suggest-reason">{suggestReason}</p>}
+          <div className="random-result random-card">
+            <button className="random-close" onClick={() => setShowRandom(false)} aria-label="Öneriyi kapat">✕</button>
+            <div className="random-main" onClick={() => setSelectedMovieId(randomMovie.id)} title="Detayları gör">
+              <img src={listPoster(randomMovie, 'w185')} alt={randomMovie.title} />
+              <div className="random-info">
+                {suggestReason && <p className="suggest-reason">{suggestReason}</p>}
+                <strong>{randomMovie.title}</strong>
+                <p className="random-meta">
+                  ⭐ {randomMovie.vote_average?.toFixed(1)} · {randomMovie.release_date?.split('-')[0]}
+                </p>
+                {randomMovie.overview && (
+                  <p className="random-overview">
+                    {randomMovie.overview.length > 140 ? randomMovie.overview.slice(0, 140) + '…' : randomMovie.overview}
+                  </p>
+                )}
+              </div>
             </div>
-            <button className="mood-btn" onClick={() => suggest(suggestMode)} title="Aynı türden başka bir öneri">🔄 Başka</button>
-            <button onClick={() => setShowRandom(false)} style={{ background: 'none', border: 'none', color: 'var(--text-muted-2)', cursor: 'pointer', fontSize: '18px' }}>✕</button>
+            <div className="random-actions">
+              <button className="mood-btn watched-btn" onClick={() => markMovie(randomMovie, 'izlendi', { nextSuggestion: true })} title="İzlediklerime ekle ve başka öner">✅ İzledim</button>
+              <button className="mood-btn" onClick={() => markMovie(randomMovie, 'izlenecek', { nextSuggestion: true })} title="İzleneceklerime ekle ve başka öner">📌 Sonra izlerim</button>
+              <button className="mood-btn" onClick={() => suggest(suggestMode)} title="Aynı türden başka bir öneri">🔄 Başka öner</button>
+            </div>
           </div>
         )}
       </div>
@@ -189,12 +214,22 @@ function HomePage() {
                     className="home-strip-poster"
                   />
                   <p className="home-strip-movie-title">{movie.title}</p>
+                  {group.status !== 'izlendi' && (
+                    <button
+                      className="quick-btn strip-watched-btn"
+                      onClick={(e) => { e.stopPropagation(); markMovie(movie, 'izlendi') }}
+                    >
+                      ✓ İzledim
+                    </button>
+                  )}
                 </div>
               ))}
             </div>
           </div>
         )
       })}
+
+      {toast && <div className="toast" role="status">{toast}</div>}
 
       {myList.length === 0 && (
         <div className="empty-home">

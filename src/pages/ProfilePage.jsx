@@ -3,6 +3,7 @@ import { listPoster } from '../utils/images'
 import { enrichWatched } from '../utils/tmdb'
 import YearStats from '../components/YearStats'
 import BackupBox from '../components/BackupBox'
+import ProfileName from '../components/ProfileName'
 
 // Date -> "YYYY-MM-DD" (yerel saate göre, date input için)
 const toInputDate = (iso) => {
@@ -11,7 +12,7 @@ const toInputDate = (iso) => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
-function ProfilePage() {
+function ProfilePage({ profile, onProfileChange }) {
   const [myList, setMyList] = useState(() => JSON.parse(localStorage.getItem('myList') || '[]'))
   const [notes, setNotes] = useState(() => JSON.parse(localStorage.getItem('privateNotes') || '[]'))
   const [noteText, setNoteText] = useState('')
@@ -111,9 +112,9 @@ function ProfilePage() {
   return (
     <div className="profile-page">
       <div className="profile-header">
-        <div className="avatar">🎬</div>
+        <div className="avatar">{profile?.avatar || '🎬'}</div>
         <div>
-          <h2>Profilim</h2>
+          <ProfileName profile={profile} onChange={onProfileChange} />
           <p>{stats.total} film listemde</p>
         </div>
       </div>

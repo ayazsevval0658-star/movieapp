@@ -7,6 +7,7 @@ const BACKUP_KEYS = {
   reviews: 'Yorumlar',
   privateNotes: 'Gizli notlar',
   yearlyGoals: 'Yıllık hedefler',
+  profile: 'Profil (ad ve avatar)',
 }
 
 const readKey = (key) => {
@@ -60,7 +61,8 @@ function BackupBox() {
 
       Object.keys(BACKUP_KEYS).forEach(key => {
         if (data[key] !== undefined) localStorage.setItem(key, JSON.stringify(data[key]))
-        else localStorage.removeItem(key)
+        // Eski yedeklerde profil olmayabilir: o durumda mevcut profili koru
+        else if (key !== 'profile') localStorage.removeItem(key)
       })
       // Tüm sayfalar yeni veriyi okusun
       window.location.reload()

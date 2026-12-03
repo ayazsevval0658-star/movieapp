@@ -23,3 +23,40 @@ export const applyStatus = (movie, status) => {
   }
   return updated
 }
+
+export const readMyList = () => {
+  try { return JSON.parse(localStorage.getItem('myList') || '[]') } catch { return [] }
+}
+
+// TMDB'den gelen bir film nesnesinden listeye kaydedilecek kaydı oluşturur
+export const entryFromTmdb = (movie) => ({
+  id: movie.id,
+  title: movie.title,
+  poster_path: movie.poster_path,
+  poster: movie.poster_path ? `https://image.tmdb.org/t/p/w300${movie.poster_path}` : '',
+  overview: movie.overview,
+  rating: movie.vote_average?.toFixed(1),
+  release_date: movie.release_date,
+  // Detay sayfasından geliyorsa süre ve türler de var; yoksa Profil sayfası sonradan tamamlar
+  ...(movie.runtime != null ? { runtime: movie.runtime } : {}),
+  ...(Array.isArray(movie.genres) ? { genres: movie.genres.map(g => g.name ?? g) } : {}),
+  myRating: 0,
+  note: '',
+})
+
+// Bir filmin durumunu ayarlar ya da kaldırır (status = null → listeden çıkar).
+// Her zaman localStorage'daki en güncel listeyle çalışır; yeni listeyi döndürür.
+export const setMovieStatus = (movie, status) => {
+  const list = readMyList()
+  const existing = list.find(m => m.id === movie.id)
+  let updated
+  if (status === null) {
+    updated = list.filter(m => m.id !== movie.id)
+  } else if (existing) {
+    updated = list.map(m => m.id === movie.id ? applyStatus(m, status) : m)
+  } else {
+    updated = [...list, applyStatus(entryFromTmdb(movie), status)]
+  }
+  localStorage.setItem('myList', JSON.stringify(updated))
+  return updated
+}

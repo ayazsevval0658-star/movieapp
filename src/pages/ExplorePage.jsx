@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import axios from 'axios'
 import MovieDetailPage from './MovieDetailPage'
 import { tmdbImage } from '../utils/images'
-import { applyStatus, STATUSES } from '../utils/myList'
+import { STATUSES, statusInfo, setMovieStatus } from '../utils/myList'
 
 const API_KEY = '150acbaeb298231809fed6aa6f634df0'
 const API_URL = 'https://api.themoviedb.org/3'
@@ -68,27 +68,22 @@ function ExplorePage() {
   }
 
   const addToList = (e, movie, status) => {
-  e.stopPropagation()
-  const existing = myList.find(m => m.id === movie.id)
-  let newList
-  if (existing) {
-    newList = myList.map(m => m.id === movie.id ? applyStatus(m, status) : m)
-  } else {
-    newList = [...myList, applyStatus({
-      id: movie.id,
-      title: movie.title,
-      poster_path: movie.poster_path,
-      poster: tmdbImage(movie.poster_path),
-      overview: movie.overview,
-      rating: movie.vote_average?.toFixed(1),
-      release_date: movie.release_date,
-      myRating: 0,
-      note: ''
-    }, status)]
+    e.stopPropagation()
+    setMyList(setMovieStatus(movie, status))
   }
-  setMyList(newList)
-  localStorage.setItem('myList', JSON.stringify(newList))
-}
+
+  // Kartın altındaki hızlı düğmeler: aynı düğmeye tekrar basmak işareti kaldırır
+  const quickToggle = (e, movie, status) => {
+    e.stopPropagation()
+    const entry = myList.find(m => m.id === movie.id)
+    if (entry?.status === status) {
+      if ((entry.myRating > 0 || entry.note) &&
+          !window.confirm(`"${movie.title}" listenden çıkarılsın mı? Verdiğin puan ve not da silinecek.`)) return
+      setMyList(setMovieStatus(movie, null))
+    } else {
+      setMyList(setMovieStatus(movie, status))
+    }
+  }
 
   const getStatus = (id) => myList.find(m => m.id === id)?.status || ''
 
@@ -147,6 +142,11 @@ function ExplorePage() {
                 alt={movie.title}
                 className="movie-poster"
               />
+              {getStatus(movie.id) && (
+                <span className="card-status-badge" style={{ background: statusInfo(getStatus(movie.id)).color }}>
+                  {statusInfo(getStatus(movie.id)).icon} {statusInfo(getStatus(movie.id)).label}
+                </span>
+              )}
               <div className="card-hover">
                 <p>{movie.overview?.slice(0, 100)}...</p>
                 <p>⭐ {movie.vote_average?.toFixed(1)}</p>
@@ -164,6 +164,23 @@ function ExplorePage() {
               </div>
             </div>
             <p className="movie-title">{movie.title}</p>
+            <div className="quick-actions">
+              <button
+                className={`quick-btn ${getStatus(movie.id) === 'izlendi' ? 'active watched' : ''}`}
+                onClick={(e) => quickToggle(e, movie, 'izlendi')}
+                aria-pressed={getStatus(movie.id) === 'izlendi'}
+              >
+                {getStatus(movie.id) === 'izlendi' ? '✅ İzledim' : '✓ İzledim'}
+              </button>
+              <button
+                className={`quick-btn ${getStatus(movie.id) === 'izlenecek' ? 'active' : ''}`}
+                onClick={(e) => quickToggle(e, movie, 'izlenecek')}
+                aria-pressed={getStatus(movie.id) === 'izlenecek'}
+                title="İzlenecekler listeme ekle"
+              >
+                📌 {getStatus(movie.id) === 'izlenecek' ? 'Listede' : 'İzleyeceğim'}
+              </button>
+            </div>
           </div>
         ))}
       </div>
