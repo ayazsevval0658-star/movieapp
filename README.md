@@ -1,6 +1,10 @@
 # 🎬 MovieApp
 
 Kişisel film takip uygulaması. TMDB API kullanarak film arama, listeleme ve takip etme imkanı sunar.
+Canlı site: https://thunderous-marigold-5a73d1.netlify.app
+<img width="1137" height="901" alt="image" src="https://github.com/user-attachments/assets/4d4fa5a1-441f-4191-8c6b-ae5cb1be738e" />
+<img width="1111" height="886" alt="image" src="https://github.com/user-attachments/assets/2af84d12-5fae-4572-9414-747f83b8f18f" />
+
 
 ## ✨ Özellikler
 
@@ -11,19 +15,31 @@ Kişisel film takip uygulaması. TMDB API kullanarak film arama, listeleme ve ta
 - 📝 Gizli kişisel notlar
 - 🌙 Karanlık/Aydınlık mod
 - 📊 İzleme istatistikleri
+- 🔍"Bugün Ne İzlesem?" ile rastgele film önerisi
+
+Veriler tarayıcıda localstorage saklanıyor, yani herkes kendi listesini görür.
 
 ## 🛠️ Teknolojiler
 
 - React.js + Vite
 - TMDB API
 - LocalStorage
+- HTML
 - CSS (Mor/Siyah tema)
+- JavaScript
+
+## Yapay zekayı nasıl kullandım?  
+Bu projede yapay zeka asistanı olarak Claude'u kullandım. Fikir, tasarım kararları ve test benden geldi, kodları yapay zeka yardımıyla kendi isteklerime göre geliştirdim.
+- **Ben:** uygulamanın fikrini, mor-siyah temasını ve sayfaları belirledim, hataları buldum, özellik istedim, projeyi GitHub'a yükleyip Netlify'da yayına aldım.
+- **Claude:** planlama, React kodları, hata düzeltme ve README taslağında yardım etti.
+
 
 ## 🚀 Kurulum
-
+git clone https://github.com/ayazsevval0658-star/movieapp.git
+cd movieapp
 npm install
 npm run dev
 
 ## 👩‍💻 Geliştirici
 
-Sevval Ayaz - Software Persona Projesi
+Şevval Ayaz - Software Persona Projesi
