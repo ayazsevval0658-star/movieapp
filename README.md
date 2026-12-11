@@ -43,12 +43,12 @@ Bu projede yapay zeka asistanı olarak Claude'u kullandım. Fikir, tasarım kara
 
 
 ## 🚀 Kurulum
-'''
+```
 git clone https://github.com/ayazsevval0658-star/movieapp.git
 cd movieapp
 npm install
 npm run dev
-'''
+```
 
 ## 👩‍💻 Geliştirici
 
